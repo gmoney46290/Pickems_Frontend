@@ -29,6 +29,10 @@ const PRIZES: Record<Prize, { emoji: string; title: string; sub: string }> = {
   cfa: { emoji: '🐔', title: '$25 Chick-fil-A gift card', sub: 'My pleasure.' },
 };
 
+// 🤫 Rigged for now: whichever case they pick last is the Chick-fil-A card (the Nike "was" in the
+// other one). Set to false to make the final pick a real 50/50 again.
+const RIG_CHICK_FIL_A = true;
+
 const QUIZ_LEN = 3;
 const TO_PASS = 2;
 
@@ -149,12 +153,19 @@ export function PrizeGamePage() {
   const pickFinal = (n: number) => {
     if (opening != null) return;
     setOpening(n);
+    // Rigged: their pick is the Chick-fil-A card, the Nike "was" in the other one.
+    let final = cases!;
+    if (RIG_CHICK_FIL_A) {
+      const other = [1, 2, 3].find(x => x !== n && x !== firstPick)!;
+      final = { ...cases!, [n]: 'cfa', [other]: 'nike' };
+    }
     setTimeout(() => {
+      setCases(final);
       setFinalPick(n);
       setOpening(null);
       setStage('won');
       fireParty();
-      setTimeout(() => emojiRain(PRIZES[cases![n]].emoji, 40), 400);
+      setTimeout(() => emojiRain(PRIZES[final[n]].emoji, 40), 400);
     }, 1100);
   };
 
