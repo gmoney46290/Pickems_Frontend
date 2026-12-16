@@ -133,7 +133,8 @@ export function BowlManiaPage() {
       const have = new Set((games ?? []).map(g => g.id));
       const fresh = slate.filter(g => !have.has(g.eventId) && !g.tbd && Date.parse(g.kickoff) > Date.now());
       if (!fresh.length) return toast('No new matchups yet. Check back as CFP slots fill in.');
-      const teamRows = new Map(fresh.flatMap(g => [g.away, g.home]).map(t => { const r = teamRow(t, 'cfb'); return [r.id, r]; }));
+      // leave out legacy_code so existing teams keep their old sheet codes (upsert only sets sent columns)
+      const teamRows = new Map(fresh.flatMap(g => [g.away, g.home]).map(t => { const { legacy_code, ...r } = teamRow(t, 'cfb'); void legacy_code; return [r.id, r]; }));
       let { error } = await supabase.from('teams').upsert([...teamRows.values()]);
       if (error) throw error;
       ({ error } = await supabase.from('bowl_games').insert(fresh.map(g => ({
