@@ -573,35 +573,39 @@ table.grid { border-collapse: collapse; width: 100%; font-size: 13px; }
 .dot-step.done { background: var(--ink); }
 .dot-step.now { box-shadow: 0 0 0 3px var(--yellow); }
 
-/* ------------------------------------------------------------------ parlay party */
 
-.parlay { display: grid; gap: 14px; }
-.parlay-hero { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(135deg, #f3ecff, var(--paper)); }
-.parlay-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; }
-@media (max-width: 420px) { .parlay-grid { grid-template-columns: 1fr; } }
-.parlay-card { padding: 12px 14px; display: grid; gap: 8px; align-content: start; }
-.parlay-card.graded { background: #f6fff8; }
-.parlay-card.void { opacity: 0.7; }
-.parlay-emoji { font-size: 30px; line-height: 1; }
-.parlay-title { margin: 0; font-family: var(--display); font-size: 17px; line-height: 1.15; }
-.parlay-options { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
-.parlay-options.many { grid-template-columns: 1fr; }
-.parlay-opt {
-  position: relative; display: flex; align-items: center; gap: 8px; text-align: left; min-height: 48px;
-  padding: 8px 10px; border: var(--line); border-radius: 12px; background: white; box-shadow: var(--shadow-sm);
-  transition: transform 0.08s, background 0.15s;
+/* ------------------------------------------------------------------ side games (bracket, bowls) */
+
+.side-hero { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(135deg, #fff3d6, var(--paper)); }
+.bowls, .bracket { display: grid; gap: 14px; }
+.bowl-name { font-family: var(--display); font-size: 13px; line-height: 1.15; }
+.bowl-pickers { position: absolute; top: -10px; left: 6px; display: flex; gap: 1px; font-size: 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 0 5px; }
+.game.lock::before { content: '🔒 LOCK OF THE BOWL SEASON'; }
+
+.br-grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .br-grid { grid-template-columns: 1fr; } }
+.br-conf { display: grid; gap: 12px; align-content: start; }
+.br-round { display: grid; gap: 8px; }
+.br-round-title { font-family: var(--display); font-size: 15px; }
+.br-bye { font-size: 13px; font-weight: 700; color: var(--muted); }
+.br-match { display: grid; gap: 4px; border: 2px dashed #d8cdb0; border-radius: 12px; padding: 6px; background: white; }
+.br-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+.br-slot { display: flex; align-items: center; gap: 6px; }
+.br-team {
+  flex: 1; display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 8px; text-align: left;
+  border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); font-weight: 700;
 }
-.parlay-opt:not(:disabled):hover { transform: translate(-1px, -1px); background: #f6f1ff; }
-.parlay-opt:disabled { cursor: default; }
-.parlay-opt img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; object-position: top; background: var(--paper-2); border: 2px solid var(--ink); flex: none; }
-.po-text { display: grid; min-width: 0; }
-.po-label { font-weight: 700; font-size: 14px; line-height: 1.15; }
-.po-sub { font-size: 12px; color: var(--muted); font-weight: 700; }
-.po-mark { margin-left: auto; font-size: 18px; }
-.po-pickers { position: absolute; top: -9px; right: 6px; display: flex; gap: 1px; font-size: 13px; background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 0 5px; }
-.parlay-opt.mine { background: var(--yellow); transform: rotate(-1deg); }
-.parlay-opt.mine::after { content: 'MY PICK'; position: absolute; bottom: -9px; right: 8px; font-family: var(--display); font-size: 9px; background: var(--ink); color: var(--yellow); border-radius: 5px; padding: 1px 5px; }
-.parlay-opt.won { background: var(--win-bg); border-color: var(--win); }
-.parlay-opt.lost { opacity: 0.55; }
-.parlay-opt.mine.lost { background: var(--loss-bg); opacity: 1; }
-.parlay-note { font-size: 13px; font-weight: 700; background: var(--paper-2); border: 2px dashed var(--ink); border-radius: 10px; padding: 6px 8px; }
+.br-team:not(:disabled):hover { background: #f6f1ff; }
+.br-team:disabled { cursor: default; }
+.br-team.empty { color: var(--muted); border-style: dashed; justify-content: center; }
+.br-team img { width: 24px; height: 24px; object-fit: contain; }
+.br-seed { font-size: 11px; font-weight: 700; background: var(--ink); color: var(--yellow); border-radius: 5px; padding: 0 5px; }
+.br-slot.picked .br-team { background: var(--yellow); box-shadow: 2px 2px 0 var(--ink); }
+.br-slot.picked .br-team.win { background: var(--win-bg); border-color: var(--win); }
+.br-slot.picked .br-team.loss { background: var(--loss-bg); border-color: var(--loss); text-decoration: line-through; }
+.br-slot.faded .br-team { opacity: 0.5; }
+.br-mark { font-family: var(--display); font-size: 12px; min-width: 28px; text-align: center; }
+.br-mark.win { color: var(--win); }
+.br-mark.loss { color: var(--loss); }
+.br-sb { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.br-sb .br-match { width: min(420px, 100%); }

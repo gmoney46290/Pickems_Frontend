@@ -29,7 +29,7 @@ export interface EspnGame {
   broadcast: string | null;
 }
 
-async function getJson(url: string) {
+export async function getJson(url: string) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`ESPN ${r.status}`);
   return r.json();
@@ -45,7 +45,7 @@ export function broadcastOf(c: any): string | null {
   return names.length ? names.slice(0, 2).join('/') : null;
 }
 
-function parseEvent(e: any, league: League): EspnGame {
+export function parseEvent(e: any, league: League): EspnGame {
   const c = e.competitions[0];
   const side = (ha: string) => {
     const t = c.competitors.find((x: any) => x.homeAway === ha);
