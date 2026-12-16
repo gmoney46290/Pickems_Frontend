@@ -120,7 +120,7 @@ function WeeksList({ onEdit }: { onEdit: (id: number | 'new') => void }) {
             return (
               <tr key={w.id}>
                 <td style={{ fontWeight: 700 }}>{weekTitle(w)} <span className="muted">· {w.season}</span></td>
-                <td className="hide-sm">{w.nfl_week ?? '—'} / {w.cfb_week ?? '—'}</td>
+                <td className="hide-sm">{w.nfl_week ?? '—'} / {w.cfb_week === 0 ? '🏆 Bowls' : w.cfb_week ?? '—'}</td>
                 <td>{gs.length} <span className="muted">({gs.filter(g => g.status === 'final').length} final)</span></td>
                 <td>
                   <select className="input" value={w.status} onChange={e => setStatus(w, e.target.value as Week['status'])}>
@@ -222,7 +222,7 @@ function WeekEditor({ weekId, onDone }: { weekId: number | null; onDone: () => v
     try {
       const [nfl, cfb] = await Promise.all([
         nflWeek ? fetchSlate('nfl', Number(nflWeek), season) : Promise.resolve([]),
-        cfbWeek ? fetchSlate('cfb', Number(cfbWeek), season) : Promise.resolve([]),
+        cfbWeek !== '' ? fetchSlate('cfb', Number(cfbWeek), season) : Promise.resolve([]),
       ]);
       setSlate({ nfl, cfb });
       // Pre-select games already in this week, keeping our (possibly tweaked) lines.
@@ -239,7 +239,7 @@ function WeekEditor({ weekId, onDone }: { weekId: number | null; onDone: () => v
   };
 
   useEffect(() => {
-    if (existing && (existing.nfl_week || existing.cfb_week)) load();
+    if (existing && (existing.nfl_week || existing.cfb_week != null)) load();
   }, []); // eslint-disable-line
 
   const toggle = (e: EspnGame) => {
@@ -268,7 +268,7 @@ function WeekEditor({ weekId, onDone }: { weekId: number | null; onDone: () => v
       let { error } = await supabase.from('teams').upsert([...teamRows.values()]);
       if (error) throw error;
 
-      const weekRow = { season, number, label: label.trim() || null, nfl_week: nflWeek || null, cfb_week: cfbWeek || null, score_picks: scorePicks };
+      const weekRow = { season, number, label: label.trim() || null, nfl_week: nflWeek || null, cfb_week: cfbWeek === '' ? null : cfbWeek, score_picks: scorePicks };
       let wid = weekId;
       if (wid) {
         ({ error } = await supabase.from('weeks').update(weekRow).eq('id', wid));
@@ -303,7 +303,10 @@ function WeekEditor({ weekId, onDone }: { weekId: number | null; onDone: () => v
       ({ error } = await supabase.from('games').upsert(rows, { onConflict: 'week_id,espn_event_id' }));
       if (error) throw error;
 
-      const dropped = existingGames.filter(g => !g.espn_event_id || !sel.has(g.espn_event_id));
+      // Only drop games from the slates on screen that got unchecked; games from other slates
+      // (e.g. regular-season games in a week you're adding bowls to) stay put.
+      const onScreen = new Set([...slate.nfl, ...slate.cfb].map(e => e.eventId));
+      const dropped = existingGames.filter(g => g.espn_event_id && onScreen.has(g.espn_event_id) && !sel.has(g.espn_event_id));
       if (dropped.length) {
         const withPicks = dropped.filter(g => picks.some(p => p.game_id === g.id));
         if (!withPicks.length || confirm(`Remove ${dropped.length} game(s) from the week? ${withPicks.length} have picks that will be deleted.`)) {
@@ -327,7 +330,7 @@ function WeekEditor({ weekId, onDone }: { weekId: number | null; onDone: () => v
   const weekHasPicks = picks.some(p => existingGames.some(g => g.id === p.game_id));
 
   const renderSlate = (lg: League) => {
-    const list = slate[lg].filter(e => sel.has(e.eventId) || (matches(e) && (lg === 'nfl' || !top25 || e.away.rank || e.home.rank || q)));
+    const list = slate[lg].filter(e => sel.has(e.eventId) || (matches(e) && (lg === 'nfl' || !top25 || cfbWeek === 0 || e.away.rank || e.home.rank || q)));
     if (!slate[lg].length) return null;
     return (
       <div>
@@ -393,7 +396,15 @@ function WeekEditor({ weekId, onDone }: { weekId: number | null; onDone: () => v
         <label className="field">Our week #<input className="input" type="number" value={number} onChange={e => setNumber(+e.target.value)} style={{ width: 80 }} /></label>
         <label className="field">Label (optional)<input className="input" value={label} onChange={e => setLabel(e.target.value)} placeholder="Rivalry Week 🔥" /></label>
         <label className="field">NFL week<input className="input" type="number" value={nflWeek} onChange={e => setNflWeek(e.target.value ? +e.target.value : '')} style={{ width: 80 }} /></label>
-        <label className="field">CFB week<input className="input" type="number" value={cfbWeek} onChange={e => setCfbWeek(e.target.value ? +e.target.value : '')} style={{ width: 80 }} /></label>
+        <label className="field">
+          CFB week
+          <span className="row" style={{ gap: 6 }}>
+            <input className="input" type="number" value={cfbWeek === 0 ? '' : cfbWeek} disabled={cfbWeek === 0} placeholder={cfbWeek === 0 ? 'bowls' : ''} onChange={e => setCfbWeek(e.target.value ? +e.target.value : '')} style={{ width: 80 }} />
+            <label className="row" style={{ gap: 4, fontWeight: 700 }} title="College postseason: every bowl and Playoff game">
+              <input type="checkbox" checked={cfbWeek === 0} onChange={e => setCfbWeek(e.target.checked ? 0 : '')} /> 🏆 Bowls & CFP
+            </label>
+          </span>
+        </label>
         <label className="field">Score calls<input className="input" type="number" value={scorePicks} onChange={e => setScorePicks(+e.target.value)} style={{ width: 80 }} /></label>
         <button className="btn blue" onClick={load} disabled={loading}>{loading ? 'Loading…' : '📡 Load ESPN slate'}</button>
       </div>

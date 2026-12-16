@@ -129,7 +129,7 @@ export function BracketPage() {
   };
 
   const Matchup = ({ a, b, winner, round, onPick, label }: { a: string | null; b: string | null; winner: string | null; round: CfpRound; onPick: (id: string, el: HTMLElement) => void; label?: string }) => (
-    <div className="br-match">
+    <div className="bk-m">
       {label && <div className="br-label">{label}</div>}
       {[a, b].map((id, i) => (
         <div key={i} className={`br-slot ${winner && id === winner ? 'picked' : ''} ${winner && id && id !== winner ? 'faded' : ''}`}>
@@ -145,28 +145,18 @@ export function BracketPage() {
   // Quarterfinal bowl names: the QF game whose known team is that quarter's bye seed.
   const qfBowl = (i: number) => games.find(g => g.round === 'qf' && [g.homeId, g.awayId].includes(bySeed(seeds, QUADS[i][0])))?.bowl.replace(/^Quarterfinal at the /i, '').replace(/ Presented by.*$/i, '');
 
-  const quarter = (i: number) => {
-    const [bye, hi, lo] = QUADS[i];
-    const [qa, qb] = qfTeams(seeds, shown, i);
-    return (
-      <div key={i} className="br-round">
-        <Matchup label={`First Round · ${POINTS.fr} pts`} a={bySeed(seeds, hi)} b={bySeed(seeds, lo)} winner={shown.fr[i]} round="fr" onPick={(id, el) => pick(n => { n.fr[i] = n.fr[i] === id ? null : id; }, el)} />
-        <Matchup label={`Quarterfinal${qfBowl(i) ? ` · ${qfBowl(i)}` : ''} · ${POINTS.qf} pts`} a={qa} b={qb} winner={shown.qf[i]} round="qf" onPick={(id, el) => pick(n => { n.qf[i] = n.qf[i] === id ? null : id; }, el)} />
-        <span className="br-bye">🛌 #{bye} {teamById.get(bySeed(seeds, bye) ?? '')?.name} waits here</span>
-      </div>
-    );
-  };
-
-  const half = (h: 0 | 1) => (
-    <div className="card panel br-conf">
-      <div className="sticker" style={{ background: h === 0 ? 'var(--pink)' : 'var(--blue)', color: 'white', fontSize: 18 }}>{h === 0 ? 'Top half' : 'Bottom half'}</div>
-      {quarter(2 * h)}
-      {quarter(2 * h + 1)}
-      <div className="br-round">
-        <Matchup label={`Semifinal · ${POINTS.sf} pts`} a={shown.qf[2 * h]} b={shown.qf[2 * h + 1]} winner={shown.sf[h]} round="sf" onPick={(id, el) => pick(n => { n.sf[h] = n.sf[h] === id ? null : id; }, el)} />
-      </div>
-    </div>
+  const shortBowl = (name?: string) => name?.replace(/^(Chick-fil-A|Vrbo|Goodyear|Capital One|Allstate) /, '').replace(/ Classic$/, '');
+  const frMatch = (i: number) => (
+    <Matchup key={`fr${i}`} label={`#${QUADS[i][1]} vs #${QUADS[i][2]}`} a={bySeed(seeds, QUADS[i][1])} b={bySeed(seeds, QUADS[i][2])} winner={shown.fr[i]} round="fr" onPick={(id, el) => pick(n => { n.fr[i] = n.fr[i] === id ? null : id; }, el)} />
   );
+  const qfMatch = (i: number) => {
+    const [qa, qb] = qfTeams(seeds, shown, i);
+    return <Matchup key={`qf${i}`} label={shortBowl(qfBowl(i)) ?? 'Quarterfinal'} a={qa} b={qb} winner={shown.qf[i]} round="qf" onPick={(id, el) => pick(n => { n.qf[i] = n.qf[i] === id ? null : id; }, el)} />;
+  };
+  const sfMatch = (h: 0 | 1) => (
+    <Matchup key={`sf${h}`} label="Semifinal" a={shown.qf[2 * h]} b={shown.qf[2 * h + 1]} winner={shown.sf[h]} round="sf" onPick={(id, el) => pick(n => { n.sf[h] = n.sf[h] === id ? null : id; }, el)} />
+  );
+  const champ = shown.champ ? teamById.get(shown.champ) : null;
 
   const viewingEntry = viewing ? entries.find(e => e.player_id === viewing) : null;
 
@@ -213,14 +203,40 @@ export function BracketPage() {
         </div>
       )}
 
-      <div className="br-grid">
-        {half(0)}
-        {half(1)}
+      <div className="card panel bk-card">
+        <div className="bk-scroll">
+          <div className="bk">
+            <div className="bk-head">First Round · {POINTS.fr}</div>
+            <div className="bk-head">Quarterfinals · {POINTS.qf}</div>
+            <div className="bk-head">Semifinals · {POINTS.sf}</div>
+            <div className="bk-head">Championship · {POINTS.final}</div>
+            <div className="bk-head">Semifinals · {POINTS.sf}</div>
+            <div className="bk-head">Quarterfinals · {POINTS.qf}</div>
+            <div className="bk-head">First Round · {POINTS.fr}</div>
+
+            <div className="bk-col left fr">{frMatch(0)}{frMatch(1)}</div>
+            <div className="bk-col left qf">{qfMatch(0)}{qfMatch(1)}</div>
+            <div className="bk-col left sf">{sfMatch(0)}</div>
+            <div className="bk-col final">
+              <div className="bk-trophy">
+                <span>🏆</span>
+                {champ ? (
+                  <span className="bk-champ">{champ.logo && <img src={champ.logo} alt="" />}{champ.name}</span>
+                ) : (
+                  <span className="muted" style={{ fontSize: 12, fontWeight: 700 }}>pick your champ</span>
+                )}
+              </div>
+              <Matchup label="National Championship" a={shown.sf[0]} b={shown.sf[1]} winner={shown.champ} round="final" onPick={(id, el) => pick(n => { n.champ = n.champ === id ? null : id; }, el)} />
+            </div>
+            <div className="bk-col right sf">{sfMatch(1)}</div>
+            <div className="bk-col right qf">{qfMatch(2)}{qfMatch(3)}</div>
+            <div className="bk-col right fr">{frMatch(2)}{frMatch(3)}</div>
+          </div>
+        </div>
+        <div className="bk-swipe muted">← swipe to see the whole bracket →</div>
       </div>
 
       <div className="card panel br-sb">
-        <div className="br-round-title" style={{ fontSize: 20 }}>🏆 National Championship <span className="muted">· {POINTS.final} pts</span></div>
-        <Matchup a={shown.sf[0]} b={shown.sf[1]} winner={shown.champ} round="final" onPick={(id, el) => pick(n => { n.champ = n.champ === id ? null : id; }, el)} />
         {!viewing && (
           <div className="row wrap" style={{ justifyContent: 'center', gap: 10 }}>
             <label className="row" style={{ fontWeight: 700 }}>

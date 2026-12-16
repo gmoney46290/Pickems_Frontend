@@ -82,7 +82,8 @@ export async function fetchSlate(league: League, week: number, season: number): 
   const urls =
     league === 'nfl'
       ? [`${BASE}/nfl/scoreboard?seasontype=2&week=${week}&dates=${season}`]
-      : [80, 81].map(g => `${BASE}/college-football/scoreboard?seasontype=2&week=${week}&dates=${season}&groups=${g}&limit=400`);
+      : // CFB week 0 = the postseason (bowls + CFP), which ESPN files as season type 3, week 1
+        [80, 81].map(g => `${BASE}/college-football/scoreboard?${week === 0 ? 'seasontype=3&week=1' : `seasontype=2&week=${week}`}&dates=${season}&groups=${g}&limit=400`);
   const seen = new Map<string, EspnGame>();
   for (const u of urls) {
     const d = await getJson(u);
@@ -94,7 +95,7 @@ export async function fetchSlate(league: League, week: number, season: number): 
 /** What ESPN currently calls the week, e.g. { nfl: 3, cfb: 4 } */
 export async function currentWeeks(): Promise<{ nfl: number; cfb: number; season: number }> {
   const [n, c] = await Promise.all([getJson(`${BASE}/nfl/scoreboard`), getJson(`${BASE}/college-football/scoreboard`)]);
-  return { nfl: n.week?.number ?? 1, cfb: c.week?.number ?? 1, season: n.season?.year ?? new Date().getFullYear() };
+  return { nfl: n.week?.number ?? 1, cfb: c.season?.type === 3 ? 0 : c.week?.number ?? 1, season: n.season?.year ?? new Date().getFullYear() };
 }
 
 export function teamRow(t: EspnTeam, league: League): Team {

@@ -128,7 +128,9 @@ export async function syncScores({ full = false } = {}) {
     const groups = league === 'nfl' ? [''] : ['&groups=80', '&groups=81'];
     for (const g of groups) {
       try {
-        const d = await getJson(`${BASE}/${path(league as League)}/scoreboard?seasontype=2&week=${week}&dates=${season}${g}&limit=400`);
+        // CFB week 0 = the postseason (bowls + CFP): ESPN season type 3, week 1
+        const when = league === 'cfb' && week === '0' ? 'seasontype=3&week=1' : `seasontype=2&week=${week}`;
+        const d = await getJson(`${BASE}/${path(league as League)}/scoreboard?${when}&dates=${season}${g}&limit=400`);
         for (const e of d.events ?? []) events.set(e.id, e);
       } catch (e) {
         console.warn(String(e));

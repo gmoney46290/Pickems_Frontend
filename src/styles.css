@@ -609,3 +609,47 @@ table.grid { border-collapse: collapse; width: 100%; font-size: 13px; }
 .br-mark.loss { color: var(--loss); }
 .br-sb { display: grid; gap: 10px; justify-items: center; text-align: center; }
 .br-sb .br-match { width: min(420px, 100%); }
+
+/* ------------------------------------------------------------------ real bracket */
+
+.bk-card { padding: 14px 10px; }
+.bk-scroll { overflow-x: auto; padding-bottom: 6px; }
+.bk {
+  --gap: 26px;
+  display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); grid-template-rows: auto 1fr;
+  column-gap: var(--gap); min-width: 1150px; min-height: 470px;
+}
+.bk-head { font-family: var(--display); font-size: 12px; text-align: center; color: var(--muted); padding-bottom: 8px; border-bottom: 2px dashed #e2d7bd; margin-bottom: 8px; }
+.bk-col { position: relative; display: flex; flex-direction: column; justify-content: space-around; }
+.bk-m { position: relative; display: grid; gap: 3px; background: white; border: 2px solid var(--ink); border-radius: 10px; padding: 5px; box-shadow: var(--shadow-sm); }
+.bk-m .br-label { font-size: 10px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-m .br-team { min-height: 32px; padding: 3px 6px; gap: 6px; font-size: 13px; border-width: 2px; }
+.bk-m .br-team img { width: 20px; height: 20px; }
+.bk-m .br-abbr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-m .br-slot { gap: 4px; }
+.bk-m .br-mark { min-width: 22px; font-size: 11px; }
+
+/* connector lines: every game reaches half the gap toward the center, rounds meet in the middle */
+.bk-col.left .bk-m::after, .bk-col.right .bk-m::after,
+.bk-col.left:not(.fr) .bk-m::before, .bk-col.right:not(.fr) .bk-m::before,
+.bk-col.final .bk-m::before, .bk-col.final .bk-m::after {
+  content: ''; position: absolute; top: 50%; width: calc(var(--gap) / 2); border-top: 2px solid var(--ink);
+}
+.bk-col.left .bk-m::after { right: calc(var(--gap) / -2 - 2px); }
+.bk-col.left:not(.fr) .bk-m::before { left: calc(var(--gap) / -2 - 2px); }
+.bk-col.right .bk-m::after { left: calc(var(--gap) / -2 - 2px); }
+.bk-col.right:not(.fr) .bk-m::before { right: calc(var(--gap) / -2 - 2px); }
+.bk-col.final .bk-m::before { left: calc(var(--gap) / -2 - 2px); }
+.bk-col.final .bk-m::after { right: calc(var(--gap) / -2 - 2px); }
+/* the two quarterfinals join into their semifinal */
+.bk-col.qf::after { content: ''; position: absolute; top: 25%; bottom: 25%; border-left: 2px solid var(--ink); }
+.bk-col.left.qf::after { right: calc(var(--gap) / -2 - 1px); }
+.bk-col.right.qf::after { left: calc(var(--gap) / -2 - 1px); }
+
+.bk-col.final { justify-content: center; gap: 10px; }
+.bk-trophy { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.bk-trophy > span:first-child { font-size: 46px; line-height: 1; filter: drop-shadow(2px 3px 0 rgba(0,0,0,.2)); }
+.bk-champ { display: inline-flex; align-items: center; gap: 6px; font-family: var(--display); font-size: 15px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 10px; padding: 3px 10px; box-shadow: var(--shadow-sm); }
+.bk-champ img { width: 22px; height: 22px; object-fit: contain; }
+.bk-swipe { display: none; text-align: center; font-size: 12px; font-weight: 700; margin-top: 4px; }
+@media (max-width: 1200px) { .bk-swipe { display: block; } }
