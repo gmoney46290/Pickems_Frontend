@@ -101,10 +101,11 @@ export function PickPartyPage() {
     const cur = pickOf(g.id, p.id);
     if (cur?.is_dd) return save(g, p.id, { is_dd: false });
     if (!cur?.pick_team_id) return toast(`${p.name} needs a side before doubling down`, true);
-    // one DD per league: move it off whatever game had it
-    const other = weekGames.find(x => x.id !== g.id && x.league === g.league && pickOf(x.id, p.id)?.is_dd);
-    if (other) {
-      if (!editable(other)) return toast(`${p.name}'s ${g.league === 'nfl' ? 'pro' : 'college'} DD is already locked on another game`, true);
+    // out of double downs for this league: move one off a game that hasn't locked
+    const others = weekGames.filter(x => x.id !== g.id && x.league === g.league && pickOf(x.id, p.id)?.is_dd);
+    if (others.length >= (week.dd_per_league ?? 1)) {
+      const other = others.find(x => editable(x));
+      if (!other) return toast(`${p.name}'s ${g.league === 'nfl' ? 'pro' : 'college'} double downs are already locked in`, true);
       if (!(await save(other, p.id, { is_dd: false }))) return;
     }
     if (await save(g, p.id, { is_dd: true })) fireDD(el);
@@ -136,8 +137,8 @@ export function PickPartyPage() {
     const ps = weekGames.map(g => pickOf(g.id, p.id));
     return {
       picked: ps.filter(x => x?.pick_team_id).length,
-      cfbDD: weekGames.some(g => g.league === 'cfb' && pickOf(g.id, p.id)?.is_dd),
-      nflDD: weekGames.some(g => g.league === 'nfl' && pickOf(g.id, p.id)?.is_dd),
+      cfbDD: weekGames.filter(g => g.league === 'cfb' && pickOf(g.id, p.id)?.is_dd).length,
+      nflDD: weekGames.filter(g => g.league === 'nfl' && pickOf(g.id, p.id)?.is_dd).length,
       calls: ps.filter(x => x?.score_away != null).length,
     };
   };
@@ -209,12 +210,13 @@ export function PickPartyPage() {
       <div className="party-progress">
         {players.map(p => {
           const pr = progress(p);
-          const done = pr.picked === weekGames.length && (!hasCfb || pr.cfbDD) && (!hasNfl || pr.nflDD);
+          const ddMax = week.dd_per_league ?? 1;
+          const done = pr.picked === weekGames.length && (!hasCfb || pr.cfbDD >= ddMax) && (!hasNfl || pr.nflDD >= ddMax);
           return (
             <div key={p.id} className={`card party-prog ${done ? 'done' : ''}`}>
               <div className="row"><Avatar p={p} size="sm" /> <b>{p.name}</b>{done && ' ✅'}</div>
               <div className="muted" style={{ fontSize: 12, fontWeight: 700 }}>
-                {pr.picked}/{weekGames.length} · {hasCfb && `🎓🔥${pr.cfbDD ? '✓' : '–'} `}{hasNfl && `🏟️🔥${pr.nflDD ? '✓' : '–'} `}· 🎯{pr.calls}/{week.score_picks}
+                {pr.picked}/{weekGames.length} · {hasCfb && `🎓🔥${ddMax > 1 ? `${pr.cfbDD}/${ddMax}` : pr.cfbDD ? '✓' : '–'} `}{hasNfl && `🏟️🔥${ddMax > 1 ? `${pr.nflDD}/${ddMax}` : pr.nflDD ? '✓' : '–'} `}· 🎯{pr.calls}/{week.score_picks}
               </div>
             </div>
           );

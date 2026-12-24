@@ -57,6 +57,8 @@ export function PicksPage() {
   const pickedCount = mine.filter(p => p?.pick_team_id).length;
   const scoreCalls = mine.filter(p => p?.score_away != null).length;
   const ddFor = (lg: League) => weekGames.find(g => g.league === lg && myPicks.get(g.id)?.is_dd);
+  const ddsFor = (lg: League) => weekGames.filter(g => g.league === lg && myPicks.get(g.id)?.is_dd);
+  const ddLimit = week?.dd_per_league ?? 1;
   const hasLeague = (lg: League) => weekGames.some(g => g.league === lg);
   const myPts = weekGames.reduce((s, g) => s + score(g, myPicks.get(g.id), true).total, 0) + (actor ? boxIndex.bonus(week.id, actor.id, true) : 0);
 
@@ -66,18 +68,22 @@ export function PicksPage() {
   const myRank = actor ? r[liveSorted.findIndex(l => l.player.id === actor.id)] : null;
   const anyStarted = weekGames.some(g => g.status !== 'scheduled');
 
+  // A week can allow more than one double down per league (dd_per_league).
   const limitsFor = (g: Game): CardLimits => {
-    const dd = ddFor(g.league);
+    const others = ddsFor(g.league).filter(x => x.id !== g.id);
+    const full = others.length >= ddLimit;
     return {
-      ddUsed: !!dd && dd.id !== g.id,
-      ddLockedElsewhere: !!dd && dd.id !== g.id && isLocked(dd, Date.now(), week),
+      ddUsed: full,
+      ddLockedElsewhere: full && others.every(x => isLocked(x, Date.now(), week)),
       scoreCallsLeft: week.score_picks - scoreCalls,
     };
   };
 
+  // Out of double downs: move one off a game that hasn't locked yet.
   const moveDD = (g: Game) => async () => {
-    const dd = ddFor(g.league);
-    if (dd && dd.id !== g.id) await savePick(dd.id, { is_dd: false }, actor?.id);
+    const others = ddsFor(g.league).filter(x => x.id !== g.id);
+    const movable = others.find(x => !isLocked(x, Date.now(), week));
+    if (others.length >= ddLimit && movable) await savePick(movable.id, { is_dd: false }, actor?.id);
   };
 
   const unpicked = weekGames.filter(g => !myPicks.get(g.id)?.pick_team_id && !isLocked(g, Date.now(), week));
@@ -137,8 +143,8 @@ export function PicksPage() {
                 <span className="check done" style={{ background: 'var(--orange)', color: 'white' }}>🔥 Every pick is a double down this week</span>
               ) : (
                 (['cfb', 'nfl'] as League[]).filter(hasLeague).map(lg => (
-                  <span key={lg} className={`check ${ddFor(lg) ? 'done' : 'todo'}`}>
-                    🔥 {LEAGUE_META[lg].title} DD {ddFor(lg) ? '✓' : '—'}
+                  <span key={lg} className={`check ${ddsFor(lg).length >= ddLimit ? 'done' : 'todo'}`}>
+                    🔥 {LEAGUE_META[lg].title} DD {ddLimit > 1 ? `${ddsFor(lg).length}/${ddLimit}` : ddFor(lg) ? '✓' : '—'}
                   </span>
                 ))
               )}
